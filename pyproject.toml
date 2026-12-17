@@ -1,6 +1,6 @@
 [project]
 name = "isinglib"
-version = "0.1.0"
+version = "0.2.0"
 description = "Codebase for Ising Machine Exploration"
 authors = [
     { name = "ToonBettens", email = "toon.bettens@outlook.com" }
