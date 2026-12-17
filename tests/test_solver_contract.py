@@ -18,6 +18,7 @@ from isinglib.solvers import (
     exhaustive,
     local_search,
     parallel_tempering,
+    sciim,
     simulated_annealing,
     simulated_bifurcation,
     tabu_search,
@@ -36,6 +37,7 @@ SOLVERS: list[tuple[str, Callable[..., Any], dict[str, Any], bool]] = [
     ("parallel_tempering", parallel_tempering, {"rng": 0}, False),
     ("simulated_bifurcation", simulated_bifurcation, {"rng": 0}, False),
     ("simulated_bifurcation_discrete", simulated_bifurcation, {"rng": 0, "variant": "discrete"}, False),
+    ("sciim", sciim, {"rng": 0}, False),
 ]
 
 
