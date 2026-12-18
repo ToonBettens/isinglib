@@ -145,6 +145,17 @@ class Problem:
             raise ValueError(f"reference must lie below c = {self.c:g}, the mean energy; got {reference:g}.")
         return (float(energy) - reference) / (self.c - reference)
 
+    def permute(self, order: npt.ArrayLike) -> Problem:
+        """Return the same problem with its spins renumbered: new spin `k` is old spin `order[k]`.
+
+        Args:
+            order: A permutation of `0 ... n - 1`.
+        """
+        perm = np.asarray(order)
+        if perm.shape != (self.n,) or not np.array_equal(np.sort(perm), np.arange(self.n)):
+            raise ValueError(f"order must be a permutation of 0 ... {self.n - 1}.")
+        return Problem(self.j[np.ix_(perm, perm)], self.h[perm], self.c, self.dtype)
+
     def replace(
         self,
         *,

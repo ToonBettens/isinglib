@@ -6,7 +6,7 @@ import isinglib
 
 
 def test_subpackages_are_reachable_without_importing_them() -> None:
-    for name in ("generators", "io", "mappings", "solvers", "states", "topology"):
+    for name in ("analysis", "draw", "generators", "io", "mappings", "solvers", "states", "topology"):
         assert hasattr(isinglib, name)
 
 

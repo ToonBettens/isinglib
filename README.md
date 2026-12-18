@@ -21,6 +21,10 @@ mean energy over random states.
 - **`mappings`** encode other problems, such as max-cut and QUBO, as Ising problems
   exactly, and decode the solutions.
 - **`io`** stores problems on disk in a portable format.
+- **`analysis`** computes properties of a problem without solving it, such as an order of
+  the spins that brings out its clusters.
+- **`draw`** pictures problems with matplotlib, into axes you own; it needs the optional
+  extra `isinglib[plot]`.
 
 Literature benchmarks ship separately in
 [isinglib-benchmarks](https://github.com/ToonBettens/isinglib-benchmarks): BiqMac and
@@ -100,6 +104,20 @@ from isinglib.solvers import max_stable_dt
 
 limit = max_stable_dt(g05)  # 0.94: below the default
 solution = simulated_bifurcation(g05, dt=0.9 * limit, rng=0)
+```
+
+**Look at an instance.** `draw.couplings` shows `j` as a grid, zero couplings left white,
+with `h` as a strip beside it on the same colour scale. Renumbering the spins first brings
+out clusters as blocks on the diagonal:
+
+```python
+import matplotlib.pyplot as plt
+from isinglib import analysis, draw
+
+fig, ax = plt.subplots()
+art = draw.couplings(g05.permute(analysis.coupling_order(g05)), ax=ax)
+fig.colorbar(art.j, ax=ax)
+fig.savefig("g05.png")
 ```
 
 **Store instances** in a portable format; the extension picks the backend:
