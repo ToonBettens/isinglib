@@ -19,7 +19,8 @@ mean energy over random states.
 - **`solvers`** find low-energy states: exact searches for small instances, local search,
   stochastic heuristics and dynamical (continuous) machines, all with one calling convention.
 - **`mappings`** encode other problems, such as max-cut and QUBO, as Ising problems
-  exactly, and decode the solutions.
+  exactly, and decode the solutions. They also quantize a problem to a few bits,
+  the one mapping that is not exact.
 - **`io`** stores problems on disk in a portable format.
 - **`analysis`** computes properties of a problem without solving it, such as an order of
   the spins that brings out its clusters.
@@ -80,7 +81,7 @@ best = bm.best_energy("biqmac", "rudy/g05_100.0")
 residual = g05.normalized_residual(tabu_search(g05, rng=0).energy, best)
 ```
 
-**Solve other problem classes.** Mappings encode them exactly, so energies carry over:
+**Solve other problem classes.** `maxcut` and `qubo` encode them exactly, so energies carry over:
 
 ```python
 from isinglib.mappings import maxcut, qubo
@@ -93,6 +94,18 @@ assert maxcut.objective(w, maxcut.decode(solution.spins)) == -solution.energy  #
 
 q = np.triu(rng.normal(size=(12, 12)))  # minimize xᵀQx over x ∈ {0, 1}¹²
 x = qubo.decode(branch_and_bound(qubo.encode(q)).spins)
+```
+
+**Quantize to a few bits.** The result is a different problem, so solve that one but
+evaluate the spins on the original:
+
+```python
+from isinglib.mappings.quantization import lsb_min_error, quantize
+
+glass = generators.sherrington_kirkpatrick(100, rng=0)
+coarse = quantize(glass, 4)  # codes -7 ... 7, the largest value on 7
+clipped = quantize(glass, 4, lsb=lsb_min_error(glass, 4))  # clips the largest, resolves the rest better
+energy = glass.energy(tabu_search(clipped, rng=0).spins)
 ```
 
 **Know a solver's limits.** Simulated bifurcation's reference step `dt = 1.25` is
