@@ -347,3 +347,25 @@ def test_degenerate_sizes_are_valid(n: int) -> None:
 def test_rejects_uncoercible_input(j: object) -> None:
     with pytest.raises(TypeError):
         Problem(j=j)  # ty: ignore[invalid-argument-type]
+
+
+def test_permute_renumbers_spins_and_keeps_energies() -> None:
+    rng = np.random.default_rng(0)
+    a = rng.standard_normal((6, 6))
+    j = a + a.T
+    np.fill_diagonal(j, 0.0)
+    problem = Problem(j, h=rng.standard_normal(6), c=1.5)
+    order = rng.permutation(6)
+    permuted = problem.permute(order)
+    assert permuted.j[2, 4] == problem.j[order[2], order[4]]
+    assert permuted.h[3] == problem.h[order[3]]
+    assert permuted.c == problem.c
+    s = np.where(rng.random(6) < 0.5, 1.0, -1.0)
+    assert permuted.energy(s[order]) == pytest.approx(problem.energy(s))
+    assert permuted.permute(np.argsort(order)) == problem
+
+
+@pytest.mark.parametrize("order", [[0, 1, 2], [0, 1, 1, 3], [0, 1, 2, 4]])
+def test_permute_rejects_what_is_not_a_permutation(order: list[int]) -> None:
+    with pytest.raises(ValueError, match="permutation"):
+        Problem(np.zeros((4, 4))).permute(order)
