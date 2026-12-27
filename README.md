@@ -22,10 +22,9 @@ mean energy over random states.
   exactly, and decode the solutions. They also quantize a problem to a few bits,
   the one mapping that is not exact.
 - **`io`** stores problems on disk in a portable format.
-- **`analysis`** computes properties of a problem without solving it, such as an order of
-  the spins that brings out its clusters.
-- **`draw`** pictures problems with matplotlib, into axes you own; it needs the optional
-  extra `isinglib[plot]`.
+- **`analysis`** inspects problems and their states without solving them: the field on
+  every spin, whether a state is a local minimum, an order of the spins that brings out
+  clusters, and a plot of the couplings (needs the optional extra `isinglib[plot]`).
 
 Literature benchmarks ship separately in
 [isinglib-benchmarks](https://github.com/ToonBettens/isinglib-benchmarks): BiqMac and
@@ -119,18 +118,30 @@ limit = max_stable_dt(g05)  # 0.94: below the default
 solution = simulated_bifurcation(g05, dt=0.9 * limit, rng=0)
 ```
 
-**Look at an instance.** `draw.couplings` shows `j` as a grid, zero couplings left white,
+**Look at an instance.** `plot_couplings` shows `j` as a grid, zero couplings left white,
 with `h` as a strip beside it on the same colour scale. Renumbering the spins first brings
 out clusters as blocks on the diagonal:
 
 ```python
 import matplotlib.pyplot as plt
-from isinglib import analysis, draw
+from isinglib.analysis import coupling_order, plot_couplings
 
 fig, ax = plt.subplots()
-art = draw.couplings(g05.permute(analysis.coupling_order(g05)), ax=ax)
+art = plot_couplings(g05.permute(coupling_order(g05)), ax=ax)
 fig.colorbar(art.j, ax=ax)
 fig.savefig("g05.png")
+```
+
+**See where a solution is frustrated.** Gauged to a state, a problem has positive
+couplings where that state satisfies them and negative ones where it does not:
+
+```python
+from isinglib.analysis import is_local_minimum
+from isinglib.mappings import gauge
+
+best_state = tabu_search(g05, rng=0).spins
+assert is_local_minimum(g05, best_state)
+plot_couplings(gauge.encode(g05, best_state), ax=plt.subplots()[1])  # blue is violated
 ```
 
 **Store instances** in a portable format; the extension picks the backend:
