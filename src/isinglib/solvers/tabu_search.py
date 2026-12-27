@@ -18,20 +18,24 @@ from isinglib.states import ensure_spins, random_spins
 
 __all__ = ("tabu_search",)
 
+DEFAULT_TENURE = 20
+
 
 def tabu_search(
     problem: Problem,
     *,
     initial: npt.ArrayLike | None = None,
     n_steps: int = 1_000,
-    tabu_tenure: int = 10,
+    tabu_tenure: int | None = None,
     rng: np.random.Generator | int | None = None,
     keep_flips: bool = False,
     keep_energy_trace: bool = False,
 ) -> Solution:
     """Tabu search: best-improvement local search with a recency-based tabu list.
 
-    At each step the best non-tabu flip is chosen. A flipped spin is forbidden
+    At each step the best non-tabu flip is chosen, at random among equally good
+    ones: always taking the same one makes the search cycle on problems with many
+    ties, such as ±1 couplings. A flipped spin is forbidden
     for `tabu_tenure` subsequent steps. The aspiration criterion overrides the
     tabu status when a flip would yield a new global best.
 
@@ -39,7 +43,9 @@ def tabu_search(
         problem: The problem to solve.
         initial: Starting spin configuration. A random state is drawn if not given.
         n_steps: Number of search iterations.
-        tabu_tenure: Number of steps a spin remains forbidden after being flipped.
+        tabu_tenure: Number of steps a spin remains forbidden after being flipped. Default 20, or
+            a quarter of the spins if that is fewer (at least 1). Too short a tenure lets
+            the search circle around one local minimum.
         rng: Random generator or seed.
         keep_flips: If True, record the flipped spin indices.
         keep_energy_trace: If True, record the energy after every step.
@@ -55,6 +61,8 @@ def tabu_search(
         - `flips`: spin index flipped at each step, only when `keep_flips=True`.
         - `energy_trace`: energy after each step, only when `keep_energy_trace=True`.
     """
+    if tabu_tenure is None:
+        tabu_tenure = max(1, min(DEFAULT_TENURE, problem.n // 4))
     if tabu_tenure < 1:
         raise ValueError("tabu_tenure must be at least 1.")
 
@@ -82,17 +90,13 @@ def tabu_search(
     for step in range(n_steps):
         delta = spin_flip_energy_update(s, h_eff)
 
-        best_k = -1
-        best_delta = np.inf
-        for k in range(n):
-            is_tabu = tabu_until[k] > step
-            aspiration = (curr_energy + delta[k]) < best_energy
-            if (not is_tabu or aspiration) and delta[k] < best_delta:
-                best_delta = delta[k]
-                best_k = k
-
-        if best_k == -1:
+        allowed = (tabu_until <= step) | (curr_energy + delta < best_energy)
+        if not allowed.any():
             break
+        delta[~allowed] = np.inf
+        best_delta = delta.min()
+        ties = np.flatnonzero(delta == best_delta)
+        best_k = int(ties[0]) if ties.size == 1 else int(_rng.choice(ties))
 
         h_eff += spin_flip_effective_field_update(j, s, best_k)
         s[best_k] = -s[best_k]
